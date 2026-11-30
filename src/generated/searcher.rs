@@ -22,7 +22,7 @@ pub struct AuctionEvent {
     pub identity_address: ::prost::bytes::Bytes,
     #[prost(uint64, tag = "3")]
     pub slot: u64,
-    #[prost(oneof = "auction_event::Event", tags = "4, 5")]
+    #[prost(oneof = "auction_event::Event", tags = "4, 5, 6")]
     pub event: ::core::option::Option<auction_event::Event>,
 }
 /// Nested message and enum types in `AuctionEvent`.
@@ -33,6 +33,8 @@ pub mod auction_event {
         RoundOpened(super::RoundOpened),
         #[prost(message, tag = "5")]
         SlotEnded(super::SlotEnded),
+        #[prost(message, tag = "6")]
+        SlotStarted(super::SlotStarted),
     }
 }
 /// A round of the leader's auction for this slot opens, and the previous one
@@ -45,6 +47,9 @@ pub struct RoundOpened {
     #[prost(message, optional, tag = "2")]
     pub deadline: ::core::option::Option<::prost_types::Timestamp>,
 }
+/// The leader's bank for this slot is ready
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct SlotStarted {}
 /// The leader's slot is sealed: its last round closes and no more open
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct SlotEnded {}

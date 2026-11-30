@@ -40,6 +40,7 @@ message AuctionEvent {
   oneof event {
     RoundOpened round_opened = 4;
     SlotEnded slot_ended = 5;
+    SlotStarted slot_started = 6;
   }
 }
 
@@ -50,6 +51,9 @@ message RoundOpened {
   // When the round closes; unset when it closes on slot progress
   google.protobuf.Timestamp deadline = 2;
 }
+
+// The leader's bank for this slot is ready
+message SlotStarted {}
 
 // The leader's slot is sealed: its last round closes and no more open
 message SlotEnded {}

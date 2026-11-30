@@ -21,7 +21,7 @@ Access is limited to authorised searchers.
   not landed independently.
 - `SubscribeAuctions`: auction boundaries for the slots GBX leaders lead, tagged
   with the leader's connector identity. `RoundOpened` opens a round and closes
-  the previous one; round 0 may open before its slot starts. `SlotEnded` closes
+  the previous one; round 0 may open before `SlotStarted`. `SlotEnded` closes
   the slot's last round.
 
 ## Development
