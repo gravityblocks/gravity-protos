@@ -38,11 +38,14 @@ message AuctionEvent {
   bytes identity_address = 2;
   uint64 slot = 3;
   oneof event {
-    RoundOpened round_opened = 4;
-    SlotEnded slot_ended = 5;
-    SlotStarted slot_started = 6;
+    SlotStarted slot_started = 4;
+    RoundOpened round_opened = 5;
+    SlotEnded slot_ended = 6;
   }
 }
+
+// The leader's bank for this slot is ready
+message SlotStarted {}
 
 // A round of the leader's auction for this slot opens, and the previous one
 // closes. Round 0 may open before the slot starts.
@@ -51,9 +54,6 @@ message RoundOpened {
   // When the round closes; unset when it closes on slot progress
   google.protobuf.Timestamp deadline = 2;
 }
-
-// The leader's bank for this slot is ready
-message SlotStarted {}
 
 // The leader's slot is sealed: its last round closes and no more open
 message SlotEnded {}

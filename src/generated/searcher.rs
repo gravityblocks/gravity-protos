@@ -30,13 +30,16 @@ pub mod auction_event {
     #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Oneof)]
     pub enum Event {
         #[prost(message, tag = "4")]
-        RoundOpened(super::RoundOpened),
-        #[prost(message, tag = "5")]
-        SlotEnded(super::SlotEnded),
-        #[prost(message, tag = "6")]
         SlotStarted(super::SlotStarted),
+        #[prost(message, tag = "5")]
+        RoundOpened(super::RoundOpened),
+        #[prost(message, tag = "6")]
+        SlotEnded(super::SlotEnded),
     }
 }
+/// The leader's bank for this slot is ready
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct SlotStarted {}
 /// A round of the leader's auction for this slot opens, and the previous one
 /// closes. Round 0 may open before the slot starts.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
@@ -47,9 +50,6 @@ pub struct RoundOpened {
     #[prost(message, optional, tag = "2")]
     pub deadline: ::core::option::Option<::prost_types::Timestamp>,
 }
-/// The leader's bank for this slot is ready
-#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct SlotStarted {}
 /// The leader's slot is sealed: its last round closes and no more open
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct SlotEnded {}
