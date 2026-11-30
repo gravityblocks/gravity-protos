@@ -17,7 +17,7 @@ pub struct AuctionSubscription {}
 pub struct AuctionEvent {
     #[prost(message, optional, tag = "1")]
     pub header: ::core::option::Option<super::shared::Header>,
-    /// 32-byte identity of the leader's connector
+    /// 32-byte identity of the slot's leader
     #[prost(bytes = "bytes", tag = "2")]
     pub identity_address: ::prost::bytes::Bytes,
     #[prost(uint64, tag = "3")]
@@ -37,9 +37,13 @@ pub mod auction_event {
         SlotEnded(super::SlotEnded),
     }
 }
-/// The leader's bank for this slot is ready
+/// The slot started. For a GBX slot, the leader's bank is ready
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct SlotStarted {}
+pub struct SlotStarted {
+    /// GBX runs an auction for this slot
+    #[prost(bool, tag = "1")]
+    pub gbx: bool,
+}
 /// A round of the leader's auction for this slot opens, and the previous one
 /// closes. Round 0 may open before the slot starts.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
@@ -50,7 +54,8 @@ pub struct RoundOpened {
     #[prost(message, optional, tag = "2")]
     pub deadline: ::core::option::Option<::prost_types::Timestamp>,
 }
-/// The leader's slot is sealed: its last round closes and no more open
+/// The slot ended. For a GBX slot, its auction is sealed: the last round
+/// closes and no more open. Skipped slots get none
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct SlotEnded {}
 /// Generated client implementations.
@@ -193,7 +198,7 @@ pub mod searcher_service_client {
                 .insert(GrpcMethod::new("searcher.SearcherService", "SubscribeBundles"));
             self.inner.server_streaming(req, path, codec).await
         }
-        /// Round and slot boundaries of the auctions GBX runs for its leaders
+        /// Every slot's boundaries, and the auction rounds of GBX slots
         pub async fn subscribe_auctions(
             &mut self,
             request: impl tonic::IntoRequest<super::AuctionSubscription>,
@@ -271,7 +276,7 @@ pub mod searcher_service_server {
             >
             + std::marker::Send
             + 'static;
-        /// Round and slot boundaries of the auctions GBX runs for its leaders
+        /// Every slot's boundaries, and the auction rounds of GBX slots
         async fn subscribe_auctions(
             &self,
             request: tonic::Request<super::AuctionSubscription>,

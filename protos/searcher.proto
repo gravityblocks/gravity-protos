@@ -34,7 +34,7 @@ message AuctionSubscription {}
 
 message AuctionEvent {
   shared.Header header = 1;
-  // 32-byte identity of the leader's connector
+  // 32-byte identity of the slot's leader
   bytes identity_address = 2;
   uint64 slot = 3;
   oneof event {
@@ -44,8 +44,11 @@ message AuctionEvent {
   }
 }
 
-// The leader's bank for this slot is ready
-message SlotStarted {}
+// The slot started. For a GBX slot, the leader's bank is ready
+message SlotStarted {
+  // GBX runs an auction for this slot
+  bool gbx = 1;
+}
 
 // A round of the leader's auction for this slot opens, and the previous one
 // closes. Round 0 may open before the slot starts.
@@ -55,13 +58,14 @@ message RoundOpened {
   google.protobuf.Timestamp deadline = 2;
 }
 
-// The leader's slot is sealed: its last round closes and no more open
+// The slot ended. For a GBX slot, its auction is sealed: the last round
+// closes and no more open. Skipped slots get none
 message SlotEnded {}
 
 service SearcherService {
   rpc SubscribeMempool(MempoolSubscription) returns (stream PendingTxNotification) {}
   // Transaction signatures are zeroed before bundles are emitted
   rpc SubscribeBundles(BundleSubscription) returns (stream bundle.JitoBundle) {}
-  // Round and slot boundaries of the auctions GBX runs for its leaders
+  // Every slot's boundaries, and the auction rounds of GBX slots
   rpc SubscribeAuctions(AuctionSubscription) returns (stream AuctionEvent) {}
 }
