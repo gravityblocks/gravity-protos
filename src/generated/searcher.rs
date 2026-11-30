@@ -22,7 +22,7 @@ pub struct AuctionEvent {
     pub identity_address: ::prost::bytes::Bytes,
     #[prost(uint64, tag = "3")]
     pub slot: u64,
-    #[prost(oneof = "auction_event::Event", tags = "4, 5, 6")]
+    #[prost(oneof = "auction_event::Event", tags = "4, 5")]
     pub event: ::core::option::Option<auction_event::Event>,
 }
 /// Nested message and enum types in `AuctionEvent`.
@@ -30,34 +30,29 @@ pub mod auction_event {
     #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Oneof)]
     pub enum Event {
         #[prost(message, tag = "4")]
-        SlotStarted(super::SlotStarted),
+        NewSlot(super::NewSlot),
         #[prost(message, tag = "5")]
         RoundOpened(super::RoundOpened),
-        #[prost(message, tag = "6")]
-        SlotEnded(super::SlotEnded),
     }
 }
-/// The slot started
+/// The slot started: the previous slot's last shred was seen. None follows a
+/// skipped slot
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct SlotStarted {
+pub struct NewSlot {
     /// GBX runs an auction for this slot
     #[prost(bool, tag = "1")]
     pub gbx: bool,
 }
-/// A round of the leader's auction for this slot opens, and the previous one
-/// closes. Round 0 may open before the slot starts.
+/// A round of the slot's auction opens, and the previous one closes. Round 0
+/// may open before NewSlot
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct RoundOpened {
     #[prost(uint32, tag = "1")]
     pub index_in_slot: u32,
-    /// When the round closes; unset when it closes on slot progress
+    /// When the round is expected to close
     #[prost(message, optional, tag = "2")]
     pub deadline: ::core::option::Option<::prost_types::Timestamp>,
 }
-/// The slot ended. For a GBX slot, its auction is sealed: the last round
-/// closes and no more open. Skipped slots get none
-#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct SlotEnded {}
 /// Generated client implementations.
 pub mod searcher_service_client {
     #![allow(
@@ -198,7 +193,7 @@ pub mod searcher_service_client {
                 .insert(GrpcMethod::new("searcher.SearcherService", "SubscribeBundles"));
             self.inner.server_streaming(req, path, codec).await
         }
-        /// Every slot's boundaries, and the auction rounds of GBX slots
+        /// Every slot's start, and the auction rounds of GBX slots
         pub async fn subscribe_auctions(
             &mut self,
             request: impl tonic::IntoRequest<super::AuctionSubscription>,
@@ -276,7 +271,7 @@ pub mod searcher_service_server {
             >
             + std::marker::Send
             + 'static;
-        /// Every slot's boundaries, and the auction rounds of GBX slots
+        /// Every slot's start, and the auction rounds of GBX slots
         async fn subscribe_auctions(
             &self,
             request: tonic::Request<super::AuctionSubscription>,

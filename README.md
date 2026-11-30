@@ -19,11 +19,11 @@ Access is limited to authorised searchers.
 - `SubscribeBundles`: pending bundles tagged with the connector identity and bundle ID. Transaction signatures are
   stripped (zeroed) before bundles are streamed, so they can be inspected but
   not landed independently.
-- `SubscribeAuctions`: slot boundaries for every slot, tagged with the slot's
-  leader, and the auction rounds of slots GBX leaders lead. `SlotStarted`
-  marks GBX slots with `gbx`; `RoundOpened` opens a round and closes the
-  previous one, and round 0 may open before `SlotStarted`; `SlotEnded` closes
-  the slot, and for a GBX slot its last round. Open to every registered
+- `SubscribeAuctions`: a `NewSlot` for every slot, tagged with the slot's
+  leader and sent when the previous slot's last shred is seen, and the auction
+  rounds of slots GBX leaders lead. `NewSlot` marks GBX slots with `gbx`;
+  `RoundOpened` opens a round, closes the previous one and estimates its own
+  close, and round 0 may open before `NewSlot`. Open to every registered
   searcher.
 
 ## Development

@@ -38,34 +38,30 @@ message AuctionEvent {
   bytes identity_address = 2;
   uint64 slot = 3;
   oneof event {
-    SlotStarted slot_started = 4;
+    NewSlot new_slot = 4;
     RoundOpened round_opened = 5;
-    SlotEnded slot_ended = 6;
   }
 }
 
-// The slot started
-message SlotStarted {
+// The slot started: the previous slot's last shred was seen. None follows a
+// skipped slot
+message NewSlot {
   // GBX runs an auction for this slot
   bool gbx = 1;
 }
 
-// A round of the leader's auction for this slot opens, and the previous one
-// closes. Round 0 may open before the slot starts.
+// A round of the slot's auction opens, and the previous one closes. Round 0
+// may open before NewSlot
 message RoundOpened {
   uint32 index_in_slot = 1;
-  // When the round closes; unset when it closes on slot progress
+  // When the round is expected to close
   google.protobuf.Timestamp deadline = 2;
 }
-
-// The slot ended. For a GBX slot, its auction is sealed: the last round
-// closes and no more open. Skipped slots get none
-message SlotEnded {}
 
 service SearcherService {
   rpc SubscribeMempool(MempoolSubscription) returns (stream PendingTxNotification) {}
   // Transaction signatures are zeroed before bundles are emitted
   rpc SubscribeBundles(BundleSubscription) returns (stream bundle.JitoBundle) {}
-  // Every slot's boundaries, and the auction rounds of GBX slots
+  // Every slot's start, and the auction rounds of GBX slots
   rpc SubscribeAuctions(AuctionSubscription) returns (stream AuctionEvent) {}
 }
