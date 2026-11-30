@@ -44,7 +44,7 @@ message AuctionEvent {
   }
 }
 
-// The slot started. For a GBX slot, the leader's bank is ready
+// The slot started
 message SlotStarted {
   // GBX runs an auction for this slot
   bool gbx = 1;

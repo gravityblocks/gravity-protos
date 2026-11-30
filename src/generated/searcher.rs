@@ -37,7 +37,7 @@ pub mod auction_event {
         SlotEnded(super::SlotEnded),
     }
 }
-/// The slot started. For a GBX slot, the leader's bank is ready
+/// The slot started
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct SlotStarted {
     /// GBX runs an auction for this slot
