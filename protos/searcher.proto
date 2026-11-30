@@ -43,8 +43,8 @@ message AuctionEvent {
   }
 }
 
-// The slot started: the previous slot's last shred was seen. None follows a
-// skipped slot
+// The slot started: the previous slot's last shred, or the slot's first
+// shred, was seen
 message NewSlot {
   // GBX runs an auction for this slot
   bool gbx = 1;

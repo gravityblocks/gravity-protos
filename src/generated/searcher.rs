@@ -35,8 +35,8 @@ pub mod auction_event {
         RoundOpened(super::RoundOpened),
     }
 }
-/// The slot started: the previous slot's last shred was seen. None follows a
-/// skipped slot
+/// The slot started: the previous slot's last shred, or the slot's first
+/// shred, was seen
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct NewSlot {
     /// GBX runs an auction for this slot
