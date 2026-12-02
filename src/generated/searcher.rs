@@ -11,6 +11,48 @@ pub struct PendingTxNotification {
 }
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct BundleSubscription {}
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct AuctionSubscription {}
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct AuctionEvent {
+    #[prost(message, optional, tag = "1")]
+    pub header: ::core::option::Option<super::shared::Header>,
+    /// 32-byte identity of the slot's leader
+    #[prost(bytes = "bytes", tag = "2")]
+    pub identity_address: ::prost::bytes::Bytes,
+    #[prost(uint64, tag = "3")]
+    pub slot: u64,
+    #[prost(oneof = "auction_event::Event", tags = "4, 5")]
+    pub event: ::core::option::Option<auction_event::Event>,
+}
+/// Nested message and enum types in `AuctionEvent`.
+pub mod auction_event {
+    #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Oneof)]
+    pub enum Event {
+        #[prost(message, tag = "4")]
+        NewSlot(super::NewSlot),
+        #[prost(message, tag = "5")]
+        RoundOpened(super::RoundOpened),
+    }
+}
+/// The slot started: the previous slot's last shred, or the slot's first
+/// shred, was seen
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct NewSlot {
+    /// GBX runs an auction for this slot
+    #[prost(bool, tag = "1")]
+    pub gbx: bool,
+}
+/// A round of the slot's auction opens, and the previous one closes. Round 0
+/// may open before NewSlot
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct RoundOpened {
+    #[prost(uint32, tag = "1")]
+    pub index_in_slot: u32,
+    /// When the round is expected to close
+    #[prost(message, optional, tag = "2")]
+    pub deadline: ::core::option::Option<::prost_types::Timestamp>,
+}
 /// Generated client implementations.
 pub mod searcher_service_client {
     #![allow(
@@ -126,7 +168,7 @@ pub mod searcher_service_client {
                 .insert(GrpcMethod::new("searcher.SearcherService", "SubscribeMempool"));
             self.inner.server_streaming(req, path, codec).await
         }
-        /// Transaction signatures are zeroed before bundles are emitted to subscribers
+        /// Transaction signatures are zeroed before bundles are emitted
         pub async fn subscribe_bundles(
             &mut self,
             request: impl tonic::IntoRequest<super::BundleSubscription>,
@@ -149,6 +191,33 @@ pub mod searcher_service_client {
             let mut req = request.into_request();
             req.extensions_mut()
                 .insert(GrpcMethod::new("searcher.SearcherService", "SubscribeBundles"));
+            self.inner.server_streaming(req, path, codec).await
+        }
+        /// Every slot's start, and the auction rounds of GBX slots
+        pub async fn subscribe_auctions(
+            &mut self,
+            request: impl tonic::IntoRequest<super::AuctionSubscription>,
+        ) -> std::result::Result<
+            tonic::Response<tonic::codec::Streaming<super::AuctionEvent>>,
+            tonic::Status,
+        > {
+            self.inner
+                .ready()
+                .await
+                .map_err(|e| {
+                    tonic::Status::unknown(
+                        format!("Service was not ready: {}", e.into()),
+                    )
+                })?;
+            let codec = tonic_prost::ProstCodec::default();
+            let path = http::uri::PathAndQuery::from_static(
+                "/searcher.SearcherService/SubscribeAuctions",
+            );
+            let mut req = request.into_request();
+            req.extensions_mut()
+                .insert(
+                    GrpcMethod::new("searcher.SearcherService", "SubscribeAuctions"),
+                );
             self.inner.server_streaming(req, path, codec).await
         }
     }
@@ -188,12 +257,26 @@ pub mod searcher_service_server {
             >
             + std::marker::Send
             + 'static;
-        /// Transaction signatures are zeroed before bundles are emitted to subscribers
+        /// Transaction signatures are zeroed before bundles are emitted
         async fn subscribe_bundles(
             &self,
             request: tonic::Request<super::BundleSubscription>,
         ) -> std::result::Result<
             tonic::Response<Self::SubscribeBundlesStream>,
+            tonic::Status,
+        >;
+        /// Server streaming response type for the SubscribeAuctions method.
+        type SubscribeAuctionsStream: tonic::codegen::tokio_stream::Stream<
+                Item = std::result::Result<super::AuctionEvent, tonic::Status>,
+            >
+            + std::marker::Send
+            + 'static;
+        /// Every slot's start, and the auction rounds of GBX slots
+        async fn subscribe_auctions(
+            &self,
+            request: tonic::Request<super::AuctionSubscription>,
+        ) -> std::result::Result<
+            tonic::Response<Self::SubscribeAuctionsStream>,
             tonic::Status,
         >;
     }
@@ -352,6 +435,53 @@ pub mod searcher_service_server {
                     let inner = self.inner.clone();
                     let fut = async move {
                         let method = SubscribeBundlesSvc(inner);
+                        let codec = tonic_prost::ProstCodec::default();
+                        let mut grpc = tonic::server::Grpc::new(codec)
+                            .apply_compression_config(
+                                accept_compression_encodings,
+                                send_compression_encodings,
+                            )
+                            .apply_max_message_size_config(
+                                max_decoding_message_size,
+                                max_encoding_message_size,
+                            );
+                        let res = grpc.server_streaming(method, req).await;
+                        Ok(res)
+                    };
+                    Box::pin(fut)
+                }
+                "/searcher.SearcherService/SubscribeAuctions" => {
+                    #[allow(non_camel_case_types)]
+                    struct SubscribeAuctionsSvc<T: SearcherService>(pub Arc<T>);
+                    impl<
+                        T: SearcherService,
+                    > tonic::server::ServerStreamingService<super::AuctionSubscription>
+                    for SubscribeAuctionsSvc<T> {
+                        type Response = super::AuctionEvent;
+                        type ResponseStream = T::SubscribeAuctionsStream;
+                        type Future = BoxFuture<
+                            tonic::Response<Self::ResponseStream>,
+                            tonic::Status,
+                        >;
+                        fn call(
+                            &mut self,
+                            request: tonic::Request<super::AuctionSubscription>,
+                        ) -> Self::Future {
+                            let inner = Arc::clone(&self.0);
+                            let fut = async move {
+                                <T as SearcherService>::subscribe_auctions(&inner, request)
+                                    .await
+                            };
+                            Box::pin(fut)
+                        }
+                    }
+                    let accept_compression_encodings = self.accept_compression_encodings;
+                    let send_compression_encodings = self.send_compression_encodings;
+                    let max_decoding_message_size = self.max_decoding_message_size;
+                    let max_encoding_message_size = self.max_encoding_message_size;
+                    let inner = self.inner.clone();
+                    let fut = async move {
+                        let method = SubscribeAuctionsSvc(inner);
                         let codec = tonic_prost::ProstCodec::default();
                         let mut grpc = tonic::server::Grpc::new(codec)
                             .apply_compression_config(

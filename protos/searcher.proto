@@ -4,6 +4,8 @@ package searcher;
 
 import "bundle.proto";
 import "packet.proto";
+import "shared.proto";
+import "google/protobuf/timestamp.proto";
 
 message MempoolSubscription {
   reserved 1;
@@ -28,8 +30,38 @@ message PendingTxNotification {
 
 message BundleSubscription {}
 
+message AuctionSubscription {}
+
+message AuctionEvent {
+  shared.Header header = 1;
+  // 32-byte identity of the slot's leader
+  bytes identity_address = 2;
+  uint64 slot = 3;
+  oneof event {
+    NewSlot new_slot = 4;
+    RoundOpened round_opened = 5;
+  }
+}
+
+// The slot started: the previous slot's last shred, or the slot's first
+// shred, was seen
+message NewSlot {
+  // GBX runs an auction for this slot
+  bool gbx = 1;
+}
+
+// A round of the slot's auction opens, and the previous one closes. Round 0
+// may open before NewSlot
+message RoundOpened {
+  uint32 index_in_slot = 1;
+  // When the round is expected to close
+  google.protobuf.Timestamp deadline = 2;
+}
+
 service SearcherService {
   rpc SubscribeMempool(MempoolSubscription) returns (stream PendingTxNotification) {}
   // Transaction signatures are zeroed before bundles are emitted
   rpc SubscribeBundles(BundleSubscription) returns (stream bundle.JitoBundle) {}
+  // Every slot's start, and the auction rounds of GBX slots
+  rpc SubscribeAuctions(AuctionSubscription) returns (stream AuctionEvent) {}
 }
