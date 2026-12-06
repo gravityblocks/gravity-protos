@@ -41,7 +41,7 @@ After editing `protos/*.proto`, install `protoc` and regenerate the bindings:
 REGENERATE_PROTO=1 cargo build
 ```
 
-CI follows `solana-protos`: Rust formatting and compilation checks, Buf schema
+CI runs Rust formatting and compilation checks, Buf schema
 validation, and wire/JSON compatibility checks for the supported subset of
 `jito-labs/mev-protos`.
 
